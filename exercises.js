@@ -9,7 +9,7 @@
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const EXERCISE_API_BASE  = 'https://www.api-ninjas.com/api/exercises';
+const EXERCISE_API_BASE = 'https://api.api-ninjas.com/v1/exercises';
 const YOUTUBE_SEARCH_API = 'https://www.googleapis.com/youtube/v3/search';
 
 // ─── Urgency → exercise plan ──────────────────────────────────────────────────
