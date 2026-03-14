@@ -8,7 +8,7 @@ import * as readline from 'readline';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
-const MODEL      = 'gemini-2.0-flash';
+const MODEL = 'gemini-2.5-flash-lite';
 const MAX_TOKENS = 1200;
 
 // ─── System prompt ───────────────────────────────────────────────────────────
@@ -333,3 +333,5 @@ const result = await assessKneePain({
 
 console.log('\n--- OrthoAssist Assessment ---\n');
 console.log(resultToPlainText(result));
+
+
