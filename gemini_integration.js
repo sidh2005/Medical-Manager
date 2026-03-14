@@ -1,19 +1,15 @@
 /**
- * OrthoAssist — Anthropic API Integration
+ * OrthoAssist — Gemini API Integration
  * Knee Pain Assessment Module
- *
- * Usage:
- *   import { KneeAssessment } from './anthropic-knee-integration.js';
- *   const assessment = new KneeAssessment({ apiKey: 'YOUR_KEY' });
- *   const result = await assessment.analyse({ side, context, mechanism, painLevel });
  */
+
+import 'dotenv/config';
+import * as readline from 'readline';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
-const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
-const MODEL             = 'claude-sonnet-4-20250514';
-const MAX_TOKENS        = 1200;
-const API_VERSION       = '2023-06-01';
+const MODEL      = 'gemini-2.0-flash';
+const MAX_TOKENS = 1200;
 
 // ─── System prompt ───────────────────────────────────────────────────────────
 
@@ -82,35 +78,29 @@ Do not include any text, markdown, or commentary outside the JSON object.
 // ─── Core API call ───────────────────────────────────────────────────────────
 
 /**
- * Sends a single assessment request to the Anthropic Messages API.
+ * Sends a single assessment request to the Gemini API.
  *
- * @param {string} apiKey    - Your Anthropic API key (sk-ant-...)
+ * @param {string} apiKey     // gemini-key
  * @param {string} userPrompt
  * @returns {Promise<Object>} - Parsed JSON assessment object
  * @throws {AssessmentError}
  */
-async function callAnthropicAPI(apiKey, userPrompt) {
+async function callGeminiAPI(apiKey, userPrompt) {
   let response;
 
   try {
-    response = await fetch(ANTHROPIC_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type':            'application/json',
-        'x-api-key':               apiKey,
-        'anthropic-version':       API_VERSION,
-        // Required for browser-side calls — remove if calling from a backend
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model:      MODEL,
-        max_tokens: MAX_TOKENS,
-        system:     SYSTEM_PROMPT,
-        messages: [
-          { role: 'user', content: userPrompt }
-        ],
-      }),
-    });
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`, // gemini-key
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ parts: [{ text: userPrompt }] }],
+          generationConfig: { maxOutputTokens: MAX_TOKENS },
+        }),
+      }
+    );
   } catch (networkErr) {
     throw new AssessmentError('network', 'Network request failed. Check your connection.', networkErr);
   }
@@ -119,26 +109,22 @@ async function callAnthropicAPI(apiKey, userPrompt) {
     const errBody = await response.json().catch(() => ({}));
     const msg = errBody?.error?.message || `HTTP ${response.status}`;
 
-    if (response.status === 401) throw new AssessmentError('auth',    'Invalid API key.', msg);
-    if (response.status === 429) throw new AssessmentError('rateLimit','Rate limit reached. Please wait a moment.', msg);
-    if (response.status >= 500)  throw new AssessmentError('server',  'Anthropic server error. Try again shortly.', msg);
+    if (response.status === 400) throw new AssessmentError('auth',      'Bad request — check your API key.', msg);
+    if (response.status === 403) throw new AssessmentError('auth',      'Invalid or unauthorised API key.', msg);
+    if (response.status === 429) throw new AssessmentError('rateLimit', 'Rate limit reached. Please wait a moment.', msg);
+    if (response.status >= 500)  throw new AssessmentError('server',    'Gemini server error. Try again shortly.', msg);
 
     throw new AssessmentError('api', msg, errBody);
   }
 
   const data = await response.json();
 
-  // Extract text content from the first content block
-  const rawText = data?.content
-    ?.filter(block => block.type === 'text')
-    ?.map(block => block.text)
-    ?.join('') ?? '';
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
 
   if (!rawText) {
     throw new AssessmentError('empty', 'No content returned from the model.', data);
   }
 
-  // Strip any accidental markdown fences before parsing
   const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
 
   try {
@@ -151,7 +137,7 @@ async function callAnthropicAPI(apiKey, userPrompt) {
 // ─── Validation ──────────────────────────────────────────────────────────────
 
 /**
- * Validates the raw input from the prompt window before sending to the API.
+ * Validates the raw input before sending to the API.
  * Returns an array of error strings (empty = valid).
  *
  * @param {Object} params
@@ -182,11 +168,11 @@ function validateInput({ side, context, mechanism, painLevel }) {
 export class KneeAssessment {
   /**
    * @param {Object} config
-   * @param {string} config.apiKey  - Anthropic API key
+   * @param {string} config.apiKey  - Gemini API key // gemini-key
    */
   constructor({ apiKey }) {
     if (!apiKey) throw new Error('KneeAssessment: apiKey is required.');
-    this.apiKey = apiKey;
+    this.apiKey = apiKey; // gemini-key
   }
 
   /**
@@ -211,7 +197,7 @@ export class KneeAssessment {
       painLevel: Number(params.painLevel),
     });
 
-    const result = await callAnthropicAPI(this.apiKey, prompt);
+    const result = await callGeminiAPI(this.apiKey, prompt); // gemini-key
 
     // Attach derived helpers to the result
     result.isEmergency = result.urgency === 'emergency';
@@ -233,17 +219,15 @@ export class KneeAssessment {
  *
  * @example
  * const result = await assessKneePain({
- *   apiKey:    'sk-ant-...',
+ *   apiKey:    'YOUR_GEMINI_KEY',   // gemini-key
  *   side:      'left',
  *   context:   'Twisted while playing football 2 days ago, swelling on the outer side.',
  *   mechanism: 'Sudden twist or pivot',
  *   painLevel: 7,
  * });
  */
-
-// owirgeirubgeriubgeriugberui
 export async function assessKneePain({ apiKey, ...params }) {
-  const assessment = new KneeAssessment({ apiKey });
+  const assessment = new KneeAssessment({ apiKey }); // gemini-key
   return assessment.analyse(params);
 }
 
@@ -263,11 +247,10 @@ export class AssessmentError extends Error {
   }
 }
 
-// ─── UI helpers (drop these into your prompt window controller) ───────────────
+// ─── UI helpers ───────────────────────────────────────────────────────────────
 
 /**
  * Maps urgency level → CSS class name / colour token.
- * Pair with your design system's colour variables.
  */
 export const URGENCY_STYLES = {
   routine:   { colour: '#4a9060', bg: '#0a2010', label: 'Routine'   },
@@ -278,7 +261,6 @@ export const URGENCY_STYLES = {
 
 /**
  * Maps next-step type → SVG path data (24×24 viewBox, stroke-only).
- * Inject into <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
  */
 export const STEP_ICONS = {
   doctor:    '<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round"/>',
@@ -290,7 +272,6 @@ export const STEP_ICONS = {
 
 /**
  * Renders a plain-text summary of an assessment result.
- * Useful for accessibility fallbacks or copy-to-clipboard.
  *
  * @param {AssessmentResult} result
  * @returns {string}
@@ -330,3 +311,25 @@ export function resultToPlainText(result) {
  * @property {{ title: string, description: string, type: string }[]} nextSteps
  * @property {string} disclaimer
  */
+
+// ─── CLI entry point ──────────────────────────────────────────────────────────
+
+const rl  = readline.createInterface({ input: process.stdin, output: process.stdout });
+const ask = (q) => new Promise(resolve => rl.question(q, resolve));
+
+const side      = await ask('Which knee? (left/right): ');
+const context   = await ask('Describe your injury: ');
+const mechanism = await ask('Mechanism (e.g. Sudden twist, Fall, Overuse): ');
+const painLevel = await ask('Pain level (1-10): ');
+rl.close();
+
+const result = await assessKneePain({
+  apiKey: process.env.GEMINI_API_KEY, // gemini-key — loaded from .env
+  side,
+  context,
+  mechanism,
+  painLevel,
+});
+
+console.log('\n--- OrthoAssist Assessment ---\n');
+console.log(resultToPlainText(result));
