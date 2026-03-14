@@ -312,26 +312,53 @@ export function resultToPlainText(result) {
  * @property {string} disclaimer
  */
 
-// ─── CLI entry point ──────────────────────────────────────────────────────────
+// ─── CLI entry point (only when run directly) ──────────────────────────────────
 
-const rl  = readline.createInterface({ input: process.stdin, output: process.stdout });
-const ask = (q) => new Promise(resolve => rl.question(q, resolve));
+const scriptPath = process.argv[1] ?? '';
+const isCli = scriptPath.endsWith('gemini_integration.js') || scriptPath.includes('/gemini_integration.js');
 
-const side      = await ask('Which knee? (left/right): ');
-const context   = await ask('Describe your injury: ');
-const mechanism = await ask('Mechanism (e.g. Sudden twist, Fall, Overuse): ');
-const painLevel = await ask('Pain level (1-10): ');
-rl.close();
+if (isCli) {
+  const rl  = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
-const result = await assessKneePain({
-  apiKey: process.env.GEMINI_API_KEY, // gemini-key — loaded from .env
-  side,
-  context,
-  mechanism,
-  painLevel,
-});
+  const side      = await ask('Which knee? (left/right): ');
+  const context   = await ask('Describe your injury: ');
+  const mechanism = await ask('Mechanism (e.g. Sudden twist, Fall, Overuse): ');
+  const painLevel = await ask('Pain level (1-10): ');
+  rl.close();
 
-console.log('\n--- OrthoAssist Assessment ---\n');
-console.log(resultToPlainText(result));
+  const result = await assessKneePain({
+    apiKey: process.env.GEMINI_API_KEY, // gemini-key — loaded from .env
+    side,
+    context,
+    mechanism,
+    painLevel,
+  });
+
+  console.log('\n--- OrthoAssist Assessment ---\n');
+  console.log(resultToPlainText(result));
+
+  // Exercises tab (same as before)
+  const exercisesKey = process.env.API_NINJAS_API_KEY || process.env.EXERCISES_API_KEY;
+  const youtubeKey   = process.env.YOUTUBE_API_KEY;
+
+  if (exercisesKey && youtubeKey) {
+    try {
+      const { suggestKneeExercises, exercisePlanToPlainText } = await import('./exercises.js');
+      const exercisePlan = await suggestKneeExercises({
+        exercisesApiKey: exercisesKey,
+        youtubeApiKey:   youtubeKey,
+        urgency:         result.urgency,
+      });
+      console.log('\n--- Exercise Suggestions ---\n');
+      console.log(exercisePlanToPlainText(exercisePlan));
+    } catch (err) {
+      console.warn('\n(Exercise suggestions unavailable:', err.message, ')');
+    }
+  } else {
+    console.log('\n--- Exercise Suggestions ---\n');
+    console.log('Set API_NINJAS_API_KEY and YOUTUBE_API_KEY in .env to see personalised exercise suggestions.');
+  }
+}
 
 
