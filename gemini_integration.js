@@ -360,5 +360,3 @@ if (isCli) {
     console.log('Set API_NINJAS_API_KEY and YOUTUBE_API_KEY in .env to see personalised exercise suggestions.');
   }
 }
-
-
