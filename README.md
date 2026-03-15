@@ -113,11 +113,12 @@ Caremaxxing helps people **make smarter decisions in the critical time between i
 ## 🚀 Future Features
 
 With more development time we would expand Caremaxxing with:
-
-- AI-powered injury assessment
 - Image-based injury analysis
 - Integration with telehealth platforms
 - Recovery tracking
 - Personalized rehab plans
 
 ---
+
+
+
