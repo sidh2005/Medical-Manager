@@ -3,7 +3,8 @@
 import { state }                                      from './state.js';
 import { logIn, logInAsGuest, signUp, runAssessment } from './api.js';
 import { renderAssessmentResults, renderProducts,
-         renderProductsLoading, renderProductsError } from './render.js';
+         renderProductsLoading, renderProductsError,
+         renderExercises }                            from './render.js';
 import { renderNearMe }                               from './nearme.js';
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -201,6 +202,7 @@ async function submitAssessment() {
     renderAssessmentResults(assessment);
     renderProducts(products);
     renderNearMe(doctors, lat, lng, assessment);
+    renderExercises(exercises);
 
   } catch (err) {
     errEl.style.display = 'block';

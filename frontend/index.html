@@ -7,7 +7,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="styles.css" />
 
   <style>
     /* ── Wizard shell ──────────────────────────────────────────────────── */
@@ -519,6 +519,7 @@
           <button class="tab-btn"        onclick="switchTab('next-steps', this)">Next Steps</button>
           <button class="tab-btn"        onclick="switchTab('products', this)">Products</button>
           <button class="tab-btn"        onclick="switchTab('near-me', this)">Near Me</button>
+          <button class="tab-btn"        onclick="switchTab('exercises', this)">Exercises</button>
         </div>
         <div class="tab-pane active" id="tab-red-flags"></div>
         <div class="tab-pane"        id="tab-immediate"></div>
@@ -528,6 +529,9 @@
         </div>
         <div class="tab-pane" id="tab-near-me">
           <div id="near-me-content"><div class="near-me-state">Loading nearby providers…</div></div>
+        </div>
+        <div class="tab-pane" id="tab-exercises">
+          <div class="near-me-state">Loading exercise suggestions…</div>
         </div>
       </div>
       <div class="disclaimer" id="result-disclaimer"></div>
