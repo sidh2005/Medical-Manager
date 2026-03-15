@@ -13,6 +13,7 @@ document.getElementById('guest-btn').addEventListener('click', async () => {
   try {
     const user = await logInAsGuest();
     state.uid = user.uid;
+    sessionStorage.setItem('uid', user.uid);
     showApp();
   } catch (err) { showAuthError(err.message); }
 });
@@ -24,6 +25,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
   try {
     const user = await logIn(email, password);
     state.uid = user.uid;
+    sessionStorage.setItem('uid', user.uid);
     showApp();
   } catch (err) { showAuthError(err.message); }
 });
@@ -36,6 +38,7 @@ document.getElementById('signup-btn').addEventListener('click', async () => {
   try {
     const user = await signUp(email, password, name);
     state.uid = user.uid;
+    sessionStorage.setItem('uid', user.uid);
     showApp();
   } catch (err) { showAuthError(err.message); }
 });
