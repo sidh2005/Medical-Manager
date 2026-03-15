@@ -387,10 +387,11 @@ main { max-width: 1120px; margin: 0 auto; padding: 48px 40px 80px; }
   margin-bottom: 14px;
 }
 .card-body {
-  font-size: 13px;
+  font-size: 18px;
   color: var(--text2);
   line-height: 1.7;
   font-family: var(--font-body);
+  word-spacing: 1.2;
 }
 
 .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -454,7 +455,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 48px 40px 80px; }
 .tab-btn {
   padding: 10px 18px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: 0.06em;
   color: var(--text3);
   background: none;

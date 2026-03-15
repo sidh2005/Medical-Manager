@@ -35,7 +35,36 @@ export function renderCauses(causes) {
   `).join('');
 }
 
-// ─── Generic bullet list ──────────────────────────────────────────────────────
+// ─── Red flags list ───────────────────────────────────────────────────────────
+
+export function renderRedFlags(items) {
+  document.getElementById('tab-red-flags').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${items.map(i => `
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:rgba(214,50,50,.08);border:1px solid rgba(214,50,50,.2);border-radius:8px;color:#e07070;font-size:13px;line-height:1.6;">
+          <span style="font-size:16px;line-height:1;flex-shrink:0;margin-top:1px;">🚩</span>
+          <span>${i}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ─── Immediate care list ───────────────────────────────────────────────────────
+
+export function renderImmediateCare(items) {
+  const icons = ['🧊', '🩹', '🛏️', '💊', '📏', '🚫', '✅', '⏱️'];
+  document.getElementById('tab-immediate').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${items.map((item, i) => `
+        <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;">
+          <span style="font-size:20px;line-height:1;flex-shrink:0;margin-top:1px;">${icons[i % icons.length]}</span>
+          <div>
+            <div style="font-size:13px;color:var(--text);line-height:1.6;">${item}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ─── Generic bullet list (kept for any other uses) ─────────────────────────────
 
 export function renderList(items, containerId) {
   document.getElementById(containerId).innerHTML =
@@ -119,8 +148,8 @@ export function renderAssessmentResults(result) {
   renderUrgency(result.urgency);
   document.getElementById('result-summary').textContent = result.summary;
   renderCauses(result.possibleCauses);
-  renderList(result.redFlags,     'tab-red-flags');
-  renderList(result.immediateCare,'tab-immediate');
+  renderRedFlags(result.redFlags);
+  renderImmediateCare(result.immediateCare);
   renderNextSteps(result.nextSteps);
   document.getElementById('result-disclaimer').textContent = result.disclaimer;
 
@@ -132,15 +161,18 @@ export function renderAssessmentResults(result) {
 // ─── Exercises ────────────────────────────────────────────────────────────────
 
 const TYPE_STYLES = {
-  stretching: { color: '#60a0d0', label: 'Stretch'  },
-  strength:   { color: '#80c070', label: 'Strength' },
-  cardio:     { color: '#d08060', label: 'Cardio'   },
+  stretching:      { color: '#60a0d0', bg: 'rgba(96,160,208,.12)',  label: 'Stretch'   },
+  strength:        { color: '#80c070', bg: 'rgba(128,192,112,.12)', label: 'Strength'  },
+  cardio:          { color: '#d08060', bg: 'rgba(208,128,96,.12)',  label: 'Cardio'    },
+  plyometrics:     { color: '#c070d0', bg: 'rgba(192,112,208,.12)', label: 'Plyo'      },
+  powerlifting:    { color: '#d0c060', bg: 'rgba(208,192,96,.12)',  label: 'Power'     },
+  olympic_weightlifting: { color: '#a070d0', bg: 'rgba(160,112,208,.12)', label: 'Olympic' },
 };
 
 const DIFFICULTY_STYLES = {
-  beginner:     { color: '#60c080', label: 'Beginner'     },
-  intermediate: { color: '#c8a020', label: 'Intermediate' },
-  expert:       { color: '#d06040', label: 'Expert'       },
+  beginner:     { color: '#60c080', bg: 'rgba(96,192,128,.12)', label: 'Beginner'     },
+  intermediate: { color: '#c8a020', bg: 'rgba(200,160,32,.12)', label: 'Intermediate' },
+  expert:       { color: '#d06040', bg: 'rgba(208,96,64,.12)',  label: 'Expert'       },
 };
 
 const MUSCLE_LABELS = {
@@ -189,13 +221,13 @@ export function renderExercises(plan) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">
           <div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--font-head);">${ex.name}</div>
           <div style="display:flex;gap:5px;flex-shrink:0;">
-            <span style="font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.06);color:${typeStyle.color};">${typeStyle.label}</span>
-            <span style="font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.06);color:${diffStyle.color};">${diffStyle.label}</span>
+            <span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${typeStyle.bg};color:${typeStyle.color};">${typeStyle.label}</span>
+            <span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${diffStyle.bg};color:${diffStyle.color};">${diffStyle.label}</span>
           </div>
         </div>
         <div style="display:flex;gap:12px;margin-bottom:12px;">
           <span style="font-size:11px;color:var(--text3);">🎯 ${muscle}</span>
-          <span style="font-size:11px;color:var(--text3);">🏋️ ${ex.equipment}</span>
+          ${ex.equipment && ex.equipment !== 'undefined' ? `<span style="font-size:11px;color:var(--text3);">🏋️ ${ex.equipment}</span>` : ''}
         </div>
         <div style="font-size:12px;color:var(--text2);line-height:1.65;border-top:1px solid var(--border);padding-top:12px;">${ex.instructions}</div>
         ${videoHTML}
