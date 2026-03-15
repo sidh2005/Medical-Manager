@@ -85,7 +85,7 @@ app.post('/assess', async (req, res) => {
 
     // 3. Product recommendations
     const products = await getProductRecommendations({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: process.env.PRODUCT_GEMINI_API_KEY,
       assessment,
       side
     });
