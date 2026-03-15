@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareMaxxing</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <style>
+    /* ── Wizard shell ──────────────────────────────────────────────────── */
+    .wizard { overflow: hidden; }
+    .wizard-track {
+      display: flex;
+      transition: transform .44s cubic-bezier(.4,0,.2,1);
+      will-change: transform;
+    }
+    .wizard-step { min-width: 100%; flex-shrink: 0; }
+
+    /* ── Step indicator ────────────────────────────────────────────────── */
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 680px;
+      margin: 32px auto 0;
+      padding: 0 40px;
+    }
+    .step-pip {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1.5px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--text3);
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+      transition: all .2s;
+    }
+    .step-pip.active  { border-color: var(--accent); background: rgba(77,159,255,.12); color: var(--accent); }
+    .step-pip.done    { border-color: var(--routine); background: rgba(58,170,110,.12); color: var(--routine); }
+    .step-line        { flex: 1; height: 1px; background: var(--border); }
+    .step-label       { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+
+    /* ── Step 1: Anatomy ───────────────────────────────────────────────── */
+    .anatomy-step {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 48px 40px 64px; min-height: 540px; justify-content: center;
+    }
+    .anatomy-step h2 {
+      font-family: var(--font-head); font-size: 28px; font-weight: 700;
+      margin-bottom: 6px; text-align: center; letter-spacing: -.02em;
+    }
+    .anatomy-step .sub { font-size: 13px; color: var(--text3); margin-bottom: 40px; text-align: center; }
+
+    .anatomy-wrap { position: relative; width: 180px; user-select: none; }
+    .anatomy-wrap svg { width: 100%; height: auto; display: block; }
+
+    .knee-zone { cursor: pointer; }
+    .knee-zone ellipse {
+      stroke: var(--border2); fill: rgba(255,255,255,.03);
+      stroke-width: 1.5; transition: all .2s;
+    }
+    .knee-zone:hover   ellipse { stroke: var(--accent); fill: rgba(77,159,255,.18); }
+    .knee-zone.selected ellipse { stroke: var(--accent); fill: rgba(77,159,255,.28); stroke-width: 2.5; }
+    .knee-zone text { pointer-events: none; }
+
+    .knee-labels {
+      display: flex; justify-content: space-between;
+      width: 180px; margin-top: 6px;
+    }
+    .knee-labels span {
+      font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text3); text-align: center; width: 50%; transition: color .2s;
+    }
+    .knee-labels span.selected { color: var(--accent); }
+
+    @keyframes kneePulse {
+      0%   { stroke-opacity: .6; r: 24; }
+      100% { stroke-opacity: 0;  r: 36; }
+    }
+    .knee-pulse {
+      fill: none; stroke: var(--accent); stroke-width: 1.5;
+      animation: kneePulse 1s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .anatomy-hint {
+      margin-top: 24px; font-size: 12px; color: var(--text3);
+      text-align: center; min-height: 18px; transition: color .2s;
+    }
+    .anatomy-hint.ready { color: var(--accent); }
+
+    .btn-next {
+      margin-top: 24px; padding: 12px 38px;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; font-family: var(--font-head);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      opacity: 0; pointer-events: none;
+      transition: opacity .28s ease, transform .1s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-next.visible { opacity: 1; pointer-events: auto; }
+    .btn-next:hover   { opacity: .88; }
+    .btn-next:active  { transform: scale(.98); }
+
+    /* ── Step 2: Context form ──────────────────────────────────────────── */
+    .context-step {
+      padding: 48px 40px 64px;
+      max-width: 680px; margin: 0 auto;
+    }
+    .context-step h2 {
+      font-family: var(--font-head); font-size: 22px; font-weight: 700;
+      margin-bottom: 4px; letter-spacing: -.01em;
+    }
+    .context-step .sub { font-size: 13px; color: var(--text3); margin-bottom: 28px; }
+
+    .selected-knee-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(77,159,255,.1); border: 1px solid rgba(77,159,255,.25);
+      border-radius: 20px; padding: 3px 12px;
+      font-size: 11px; color: var(--accent);
+      letter-spacing: .06em; text-transform: uppercase; margin-bottom: 28px;
+    }
+
+    .form-fields { display: flex; flex-direction: column; gap: 20px; }
+
+    .field-group { display: flex; flex-direction: column; gap: 7px; }
+    .field-label {
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text3); display: flex; align-items: center; gap: 6px;
+    }
+    .required-dot { display: none; }
+    .optional-tag {
+      font-size: 9px; letter-spacing: .06em; color: var(--text3);
+      border: 1px solid var(--border2); border-radius: 3px;
+      padding: 1px 5px; margin-left: auto;
+    }
+
+    .field-select, .field-textarea, .field-input {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 8px; color: var(--text); font-family: var(--font-mono);
+      font-size: 13px; outline: none; transition: border-color .15s; width: 100%;
+    }
+    .field-select {
+      padding: 10px 36px 10px 14px; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555e74' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-color: var(--surface);
+    }
+    .field-textarea { padding: 12px 14px; resize: vertical; min-height: 90px; line-height: 1.6; }
+    .field-input    { padding: 10px 14px; }
+    .field-select:focus, .field-textarea:focus, .field-input:focus { border-color: var(--accent); }
+    .field-select option { background: var(--surface); }
+    ::placeholder { color: var(--text3); }
+
+    /* Pain row */
+    .pain-row { display: flex; align-items: flex-start; gap: 12px; }
+    .pain-track-wrap { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .pain-slider {
+      -webkit-appearance: none;
+      appearance: none;        /* ← add this */
+      width: 100%; height: 4px;
+      border-radius: 4px; background: var(--border2); outline: none; cursor: pointer;
+    }
+    .pain-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;        /* ← add this */
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--bg); cursor: pointer; transition: background .15s;
+    }
+    .pain-slider::-webkit-slider-thumb:hover { background: var(--accent2); }
+    .pain-color-bar {
+      height: 3px; border-radius: 3px;
+      background: linear-gradient(to right, var(--routine), var(--soon), var(--urgent), var(--emergency));
+      opacity: .35;
+    }
+    .pain-scale {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text3); letter-spacing: .04em;
+    }
+    .pain-number {
+      width: 58px; text-align: center; padding: 8px 4px;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 8px; color: var(--text); font-family: var(--font-mono);
+      font-size: 16px; font-weight: 500; outline: none;
+      transition: border-color .15s; flex-shrink: 0;
+      -moz-appearance: textfield;
+      appearance: textfield;  
+    }
+    .pain-number::-webkit-inner-spin-button,
+    .pain-number::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .pain-number:focus { border-color: var(--accent); }
+
+    /* Form footer */
+    .form-bottom { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+    .btn-back {
+      display: flex; align-items: center; gap: 6px;
+      background: none; border: 1px solid var(--border2); border-radius: 8px;
+      padding: 11px 18px; font-family: var(--font-mono); font-size: 12px;
+      color: var(--text3); cursor: pointer; transition: border-color .15s, color .15s;
+    }
+    .btn-back:hover { border-color: var(--text2); color: var(--text2); }
+
+    .btn-assess {
+      flex: 1; padding: 13px; background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; font-family: var(--font-head); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: opacity .15s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-assess:hover:not(:disabled) { opacity: .88; }
+    .btn-assess:active:not(:disabled) { transform: scale(.98); }
+    .btn-assess:disabled { opacity: .35; cursor: not-allowed; }
+
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+      border-radius: 50%; animation: spin .65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      background: rgba(214,50,50,.12); border: 1px solid rgba(214,50,50,.3);
+      border-radius: 8px; padding: 12px 14px; font-size: 12px; color: #e87070; line-height: 1.6;
+    }
+
+    /* ── Results ───────────────────────────────────────────────────────── */
+    #results { padding: 0 40px 64px; max-width: 1120px; margin: 0 auto; animation: fadeUp .4s ease both; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 0 0 40px; }
+
+    .urgency-banner {
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px 20px; border-radius: var(--radius); border: 1px solid; margin-bottom: 24px;
+    }
+    .urgency-banner .u-icon  { font-size: 22px; }
+    .urgency-banner .u-label { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+    .urgency-banner .u-sub   { font-size: 11px; opacity: .7; letter-spacing: .06em; }
+
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 680px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+    .card-title { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+    .card-body  { font-size: 13px; color: var(--text2); line-height: 1.7; font-family: var(--font-mono); }
+
+    .cause-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .cause-row:last-child { border-bottom: none; }
+    .cause-name { font-size: 13px; color: var(--text); font-weight: 500; }
+    .cause-note { font-size: 11px; color: var(--text3); margin-top: 2px; line-height: 1.5; }
+    .likelihood-badge { font-size: 10px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 20px; white-space: nowrap; font-weight: 500; flex-shrink: 0; }
+    .lh-high     { background: rgba(58,170,110,.15); color: var(--routine); }
+    .lh-moderate { background: rgba(200,145,42,.15);  color: var(--soon); }
+    .lh-low      { background: rgba(255,255,255,.06); color: var(--text3); }
+
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .bullet-list li { display: flex; gap: 10px; font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .bullet-list li::before { content: '—'; color: var(--text3); flex-shrink: 0; margin-top: 1px; }
+
+    .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .steps-grid { grid-template-columns: 1fr; } }
+    .step-card  { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+    .step-icon  { font-size: 18px; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+    .step-title { font-size: 12px; font-weight: 600; color: var(--text); font-family: var(--font-head); }
+    .step-desc  { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { padding: 10px 16px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--text3); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color .15s, border-color .15s; }
+    .tab-btn:hover  { color: var(--text2); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-pane        { display: none; }
+    .tab-pane.active { display: block; }
+
+    .category-section { margin-bottom: 28px; }
+    .cat-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .cat-icon   { font-size: 18px; }
+    .cat-title  { font-family: var(--font-head); font-size: 14px; font-weight: 600; color: var(--text); }
+
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 14px; }
+    .product-card  { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 16px; }
+    .product-name  { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .product-why   { font-size: 11px; color: var(--text3); margin-bottom: 10px; line-height: 1.5; }
+    .product-detail { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: flex; gap: 6px; line-height: 1.5; }
+    .product-detail span:first-child { color: var(--text3); flex-shrink: 0; }
+    .product-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .shop-link { font-size: 10px; letter-spacing: .05em; padding: 4px 9px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border2); color: var(--accent); text-decoration: none; transition: border-color .15s; }
+    .shop-link:hover { border-color: var(--accent); }
+    .cost-badge { font-size: 10px; padding: 2px 7px; border-radius: 20px; background: rgba(255,255,255,.05); color: var(--text3); align-self: flex-start; flex-shrink: 0; }
+    .doc-first { background: rgba(214,98,42,.1); border: 1px solid rgba(214,98,42,.25); border-radius: 8px; padding: 14px 16px; font-size: 12px; color: #e8855a; margin-bottom: 20px; line-height: 1.6; display: flex; gap: 10px; }
+
+    .near-me-state { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 13px; }
+    .places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 12px; }
+    .place-card  { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 16px; }
+    .place-name  { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .place-addr  { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+    .place-row   { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+    .open-pill   { font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 500; }
+    .open-pill.open   { background: rgba(58,170,110,.15); color: var(--routine); }
+    .open-pill.closed { background: rgba(214,50,50,.12);  color: #e87070; }
+    .maps-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; margin-top: 10px; padding: 5px 10px; background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; color: var(--accent); text-decoration: none; transition: border-color .15s; }
+    .maps-btn:hover { border-color: var(--accent); }
+    .btn-maps-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; text-decoration: none; padding: 11px 20px; border-radius: 8px; font-family: var(--font-head); font-size: 13px; font-weight: 600; transition: opacity .15s; }
+    .btn-maps-primary:hover { opacity: .85; }
+
+    .disclaimer { font-size: 11px; color: var(--text3); text-align: center; line-height: 1.7; padding: 20px; border-top: 1px solid var(--border); margin-top: 28px; }
+    .btn-reset { margin-top: 20px; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 18px; font-family: var(--font-mono); font-size: 12px; color: var(--text2); cursor: pointer; transition: border-color .15s; }
+    .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 600px) {
+      .anatomy-step, .context-step { padding: 28px 20px 48px; }
+      #results { padding: 0 20px 48px; }
+      .step-indicator { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-name">CareMaxxing</span>
+    <span class="logo-tag">BETA</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="history.html" style="font-size:11px;color:var(--text3);text-decoration:none;border:1px solid var(--border);padding:4px 10px;border-radius:20px;letter-spacing:.08em;transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border)'">📋 History</a>
+    <div class="header-badge">
+      <span class="dot-live"></span>
+      <span>Knee Assessment v1.0</span>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ── Auth screen ────────────────────────────────────────────────────── -->
+  <div id="auth-screen" style="max-width:420px;margin:80px auto;border:1px solid var(--border);border-radius:var(--radius);padding:40px;">
+    <h2 style="font-family:var(--font-head);font-size:22px;font-weight:700;margin-bottom:6px;">Welcome</h2>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:28px;line-height:1.7;">Sign in to save your assessment history, or continue as a guest.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+      <input id="auth-name"     type="text"     placeholder="Name" class="field-input" />
+      <input id="auth-email"    type="email"    placeholder="Email"               class="field-input" />
+      <input id="auth-password" type="password" placeholder="Password"            class="field-input" />
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <button id="login-btn"  style="flex:1;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:var(--font-head);font-size:13px;font-weight:600;cursor:pointer;">Log In</button>
+      <button id="signup-btn" style="flex:1;padding:10px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:8px;font-family:var(--font-head);font-size:13px;font-weight:600;cursor:pointer;">Sign Up</button>
+    </div>
+    <button id="guest-btn" style="width:100%;padding:10px;background:none;color:var(--text3);border:1px solid var(--border);border-radius:8px;font-family:var(--font-mono);font-size:12px;cursor:pointer;">Continue as guest →</button>
+    <p id="auth-error" style="color:#e87070;font-size:11px;margin-top:12px;display:none;"></p>
+  </div>
+
+  <!-- ── Assessment wizard ─────────────────────────────────────────────── -->
+  <div id="assess-section" style="display:none;">
+
+    <div class="step-indicator">
+      <div class="step-pip active" id="pip-1">1</div>
+      <span class="step-label">Select area</span>
+      <div class="step-line"></div>
+      <div class="step-pip" id="pip-2">2</div>
+      <span class="step-label">Describe symptoms</span>
+    </div>
+
+    <div class="wizard">
+      <div class="wizard-track" id="wizard-track">
+
+        <!-- Step 1: Anatomy -->
+        <div class="wizard-step">
+          <div class="anatomy-step">
+            <h2>Where does it hurt?</h2>
+            <p class="sub">Tap the affected knee on the diagram</p>
+
+            <div class="anatomy-wrap">
+              <svg viewBox="0 0 200 520" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <ellipse cx="100" cy="32" rx="22" ry="26" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <rect x="91" y="56" width="18" height="18" rx="5" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <path d="M55 74 Q70 68 100 68 Q130 68 145 74 L148 140 Q140 148 100 148 Q60 148 52 140 Z" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <path d="M55 78 Q42 100 38 155 Q37 165 42 168" stroke="#353d50" stroke-width="10" stroke-linecap="round"/>
+                <path d="M145 78 Q158 100 162 155 Q163 165 158 168" stroke="#353d50" stroke-width="10" stroke-linecap="round"/>
+                <ellipse cx="42"  cy="174" rx="7" ry="10" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <ellipse cx="158" cy="174" rx="7" ry="10" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <path d="M52 140 Q50 180 60 195 Q80 205 100 205 Q120 205 140 195 Q150 180 148 140" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <path d="M62 198 Q56 248 55 290"   stroke="#353d50" stroke-width="18" stroke-linecap="round"/>
+                <path d="M138 198 Q144 248 145 290" stroke="#353d50" stroke-width="18" stroke-linecap="round"/>
+                <path d="M55 315 Q54 360 56 400"   stroke="#353d50" stroke-width="14" stroke-linecap="round"/>
+                <path d="M145 315 Q146 360 144 400" stroke="#353d50" stroke-width="14" stroke-linecap="round"/>
+                <path d="M56 400 Q50 410 40 415 Q35 418 38 420 Q50 420 70 416 Q62 410 56 400Z"       fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+                <path d="M144 400 Q150 410 160 415 Q165 418 162 420 Q150 420 130 416 Q138 410 144 400Z" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+
+                <!-- Pulse rings (hidden until selected) -->
+                <ellipse id="pulse-left"  cx="55"  cy="302" rx="24" ry="24" class="knee-pulse" style="display:none;"/>
+                <ellipse id="pulse-right" cx="145" cy="302" rx="24" ry="24" class="knee-pulse" style="display:none;"/>
+
+                <g class="knee-zone" id="zone-left"  onclick="selectKnee('left')"  title="Left Knee">
+                  <ellipse cx="55"  cy="302" rx="22" ry="24"/>
+                  <text x="55"  y="306" text-anchor="middle" font-size="7" fill="var(--text3)">L</text>
+                </g>
+                <g class="knee-zone" id="zone-right" onclick="selectKnee('right')" title="Right Knee">
+                  <ellipse cx="145" cy="302" rx="22" ry="24"/>
+                  <text x="145" y="306" text-anchor="middle" font-size="7" fill="var(--text3)">R</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="knee-labels">
+              <span id="label-left">Left</span>
+              <span id="label-right">Right</span>
+            </div>
+
+            <p class="anatomy-hint" id="anatomy-hint">Tap a knee to select it</p>
+            <button class="btn-next" id="btn-next" onclick="goToStep2()">
+              Continue <span style="font-size:16px;">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Context form -->
+        <div class="wizard-step">
+          <div class="context-step">
+            <h2>Describe your symptoms</h2>
+            <p class="sub">Fill in each field as accurately as you can</p>
+
+            <div id="selected-knee-badge" class="selected-knee-badge" style="display:none;">
+              <span>●</span><span id="badge-knee-text"></span>
+            </div>
+
+            <div class="form-fields">
+
+              <!-- How did it happen (mandatory) -->
+              <div class="field-group">
+                <label class="field-label" for="mechanism-select">
+                  <span style="color:#d63232;font-size:13px;line-height:1;margin-right:1px;">*</span>How did it happen?
+                </label>
+                <select class="field-select" id="mechanism-select">
+                  <option value="">— Select mechanism —</option>
+                  <option>Sudden twist or pivot</option>
+                  <option>Direct impact / collision</option>
+                  <option>Fall or awkward landing</option>
+                  <option>Overuse / repetitive strain</option>
+                  <option>Hyperextension</option>
+                  <option>Squat or lift under load</option>
+                  <option>No clear mechanism (gradual onset)</option>
+                </select>
+              </div>
+
+              <!-- When did it start (mandatory) -->
+              <div class="field-group">
+                <label class="field-label" for="when-input">
+                  <span style="color:#d63232;font-size:13px;line-height:1;margin-right:1px;">*</span>Describe the events leading to the injury
+                </label>
+                <input type="text" class="field-input" id="when-input"
+                  placeholder="e.g. Playing football, went to tackle and felt a pop in my knee" />
+              </div>
+
+              <!-- Main symptoms (mandatory) -->
+              <div class="field-group">
+                <label class="field-label" for="symptoms-textarea">
+                  <span style="color:#d63232;font-size:13px;line-height:1;margin-right:1px;">*</span>What are your main symptoms?
+                </label>
+                <textarea class="field-textarea" id="symptoms-textarea"
+                  placeholder="e.g. Sharp pain on the inner side, swelling, couldn't bear weight immediately…"></textarea>
+              </div>
+
+              <!-- Pain level (mandatory) -->
+              <div class="field-group">
+                <label class="field-label" for="pain-number">
+                  <span style="color:#d63232;font-size:13px;line-height:1;margin-right:1px;">*</span>Current pain level (1 – 10)
+                </label>
+                <div class="pain-row">
+                  <div class="pain-track-wrap">
+                    <input type="range" class="pain-slider" id="pain-slider" min="1" max="10" value="5" />
+                    <div class="pain-color-bar"></div>
+                    <div class="pain-scale">
+                      <span>1 Minimal</span>
+                      <span>5 Moderate</span>
+                      <span>10 Unbearable</span>
+                    </div>
+                  </div>
+                  <input type="number" class="pain-number" id="pain-number" min="1" max="10" value="5" />
+                </div>
+              </div>
+
+              <!-- Extra details (optional) -->
+              <div class="field-group">
+                <label class="field-label" for="extra-textarea">
+                  Anything else?<span class="optional-tag">Optional</span>
+                </label>
+                <textarea class="field-textarea" id="extra-textarea" style="min-height:72px;"
+                  placeholder="e.g. Previous injuries, medical history, sounds heard (pop/click), activities since injury…"></textarea>
+              </div>
+
+            </div>
+
+            <div id="form-error" class="error-msg" style="display:none;margin-top:16px;"></div>
+
+            <div class="form-bottom">
+              <button class="btn-back" onclick="goToStep1()">← Back</button>
+              <button class="btn-assess" id="assess-btn">
+                <span id="btn-label">Run Assessment</span>
+                <div class="spinner" id="btn-spinner" style="display:none;"></div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /wizard-track -->
+    </div><!-- /wizard -->
+
+    <!-- Results -->
+    <div id="results" style="display:none;">
+      <hr class="section-divider" />
+      <div id="urgency-banner" class="urgency-banner"></div>
+      <div class="results-grid">
+        <div class="card">
+          <div class="card-title">Clinical Summary</div>
+          <div class="card-body" id="result-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Possible Causes</div>
+          <div id="result-causes"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('red-flags', this)">Red Flags</button>
+          <button class="tab-btn"        onclick="switchTab('immediate', this)">Immediate Care</button>
+          <button class="tab-btn"        onclick="switchTab('next-steps', this)">Next Steps</button>
+          <button class="tab-btn"        onclick="switchTab('products', this)">Products</button>
+          <button class="tab-btn"        onclick="switchTab('near-me', this)">Near Me</button>
+          <button class="tab-btn"        onclick="switchTab('exercises', this)">Exercises</button>
+        </div>
+        <div class="tab-pane active" id="tab-red-flags"></div>
+        <div class="tab-pane"        id="tab-immediate"></div>
+        <div class="tab-pane"        id="tab-next-steps"></div>
+        <div class="tab-pane" id="tab-products">
+          <div id="products-content"><div class="near-me-state">Loading product recommendations…</div></div>
+        </div>
+        <div class="tab-pane" id="tab-near-me">
+          <div id="near-me-content"><div class="near-me-state">Loading nearby providers…</div></div>
+        </div>
+        <div class="tab-pane" id="tab-exercises">
+          <div class="near-me-state">Loading exercise suggestions…</div>
+        </div>
+      </div>
+      <div class="disclaimer" id="result-disclaimer"></div>
+      <button class="btn-reset" id="reset-btn">← New Assessment</button>
+    </div>
+
+  </div><!-- /assess-section -->
+
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

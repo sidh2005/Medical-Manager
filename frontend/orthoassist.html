@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OrthoAssist — Knee Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0c0f;
+    --surface:   #111318;
+    --surface2:  #181c23;
+    --border:    #252a35;
+    --border2:   #2e3545;
+    --text:      #e8eaf0;
+    --text2:     #8b92a8;
+    --text3:     #555e74;
+    --accent:    #4d9fff;
+    --accent2:   #2563eb;
+    --routine:   #3aaa6e;
+    --soon:      #c8912a;
+    --urgent:    #d4622a;
+    --emergency: #d63232;
+    --radius:    10px;
+    --font-mono: 'DM Mono', monospace;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'Instrument Serif', serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10,12,15,0.92);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo { display: flex; align-items: baseline; gap: 10px; }
+  .logo-name {
+    font-family: var(--font-head);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .logo-tag {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 1px solid var(--border2);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .header-badge {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--routine); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 40px 80px; }
+
+  /* ── API key gate ── */
+  #key-gate {
+    max-width: 520px;
+    margin: 80px auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px;
+    text-align: center;
+  }
+  #key-gate h2 {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  #key-gate p { color: var(--text2); font-size: 13px; margin-bottom: 28px; line-height: 1.7; }
+  #key-gate .key-row { display: flex; gap: 10px; }
+  #key-gate input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  #key-gate input:focus { border-color: var(--accent); }
+  #key-gate button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+    white-space: nowrap;
+  }
+  #key-gate button:hover { opacity: .85; }
+
+  /* ── Grid ── */
+  .assess-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (max-width: 840px) {
+    .assess-grid { grid-template-columns: 1fr; }
+    header { padding: 14px 20px; }
+    main { padding: 32px 20px 60px; }
+  }
+
+  /* ── Anatomy SVG panel ── */
+  .anatomy-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .anatomy-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+  .anatomy-wrap {
+    position: relative;
+    width: 260px;
+    cursor: default;
+    user-select: none;
+  }
+  .anatomy-wrap svg { width: 100%; height: auto; display: block; }
+
+  /* knee hit zones */
+  .knee-zone {
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .knee-zone:hover ellipse,
+  .knee-zone:hover circle {
+    stroke: var(--accent);
+    fill: rgba(77,159,255,0.15);
+  }
+  .knee-zone.selected ellipse,
+  .knee-zone.selected circle {
+    stroke: var(--accent);
+    fill: rgba(77,159,255,0.25);
+    stroke-width: 2.5;
+  }
+  .knee-zone ellipse,
+  .knee-zone circle {
+    stroke: var(--border2);
+    fill: rgba(255,255,255,0.03);
+    stroke-width: 1.5;
+    transition: all .2s;
+  }
+
+  .anatomy-hint {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: center;
+  }
+
+  /* ── Form panel ── */
+  .form-panel { display: flex; flex-direction: column; gap: 24px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+  .field-value {
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .field-value.selected { color: var(--accent); }
+
+  .field-select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .15s;
+    width: 100%;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555e74' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .field-select:focus { border-color: var(--accent); }
+
+  .field-textarea {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    resize: vertical;
+    min-height: 110px;
+    line-height: 1.6;
+    width: 100%;
+    transition: border-color .15s;
+  }
+  .field-textarea::placeholder { color: var(--text3); }
+  .field-textarea:focus { border-color: var(--accent); }
+
+  /* Pain slider */
+  .pain-row { display: flex; align-items: center; gap: 14px; }
+  .pain-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border2);
+    outline: none;
+    cursor: pointer;
+  }
+  .pain-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .pain-slider::-webkit-slider-thumb:hover { background: var(--accent2); }
+  .pain-val {
+    min-width: 32px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .pain-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Submit button */
+  .btn-assess {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-assess:hover:not(:disabled) { opacity: .88; }
+  .btn-assess:active:not(:disabled) { transform: scale(0.98); }
+  .btn-assess:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* Spinner */
+  .spinner {
+    width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .65s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error message */
+  .error-msg {
+    background: rgba(214,50,50,0.12);
+    border: 1px solid rgba(214,50,50,0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #e87070;
+    line-height: 1.6;
+  }
+
+  /* ── Divider ── */
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 48px 0;
+  }
+
+  /* ── Results ── */
+  #results { animation: fadeUp .4s ease both; }
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  /* Urgency banner */
+  .urgency-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    margin-bottom: 32px;
+  }
+  .urgency-banner .u-icon {
+    font-size: 22px;
+    line-height: 1;
+  }
+  .urgency-banner .u-label {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .urgency-banner .u-sub {
+    font-size: 11px;
+    opacity: .7;
+    letter-spacing: 0.06em;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+  }
+  .card-body {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    font-family: var(--font-body);
+  }
+
+  /* Two-col results grid */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .results-grid { grid-template-columns: 1fr; } }
+
+  /* Causes list */
+  .cause-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .cause-row:last-child { border-bottom: none; }
+  .cause-name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .cause-note { font-size: 11px; color: var(--text3); margin-top: 2px; line-height: 1.5; }
+  .likelihood-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .lh-high     { background: rgba(58,170,110,0.15); color: var(--routine); }
+  .lh-moderate { background: rgba(200,145,42,0.15); color: var(--soon); }
+  .lh-low      { background: rgba(255,255,255,0.06); color: var(--text3); }
+
+  /* Bullet lists */
+  .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .bullet-list li {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+  .bullet-list li::before {
+    content: '—';
+    color: var(--text3);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Next steps */
+  .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 720px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .step-icon {
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-title { font-size: 12px; font-weight: 600; color: var(--text); font-family: var(--font-head); }
+  .step-desc  { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+
+  /* Products */
+  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .product-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .product-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .product-why  { font-size: 11px; color: var(--text3); margin-bottom: 10px; line-height: 1.5; }
+  .product-detail {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 4px;
+    display: flex;
+    gap: 6px;
+    line-height: 1.5;
+  }
+  .product-detail span:first-child { color: var(--text3); flex-shrink: 0; }
+  .product-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .shop-link {
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--accent);
+    text-decoration: none;
+    transition: border-color .15s;
+  }
+  .shop-link:hover { border-color: var(--accent); }
+  .cost-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text3);
+    align-self: flex-start;
+    flex-shrink: 0;
+  }
+
+  /* Category header */
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .cat-icon { font-size: 18px; }
+  .cat-title {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .category-section { margin-bottom: 28px; }
+
+  /* Loading skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+    height: 14px;
+    margin-bottom: 8px;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* Disclaimer */
+  .disclaimer {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: center;
+    line-height: 1.7;
+    padding: 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab-btn {
+    padding: 10px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--text3);
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+  }
+  .tab-btn:hover { color: var(--text2); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Doc first note */
+  .doc-first {
+    background: rgba(214,98,42,0.1);
+    border: 1px solid rgba(214,98,42,0.25);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #e8855a;
+    margin-bottom: 20px;
+    line-height: 1.6;
+    display: flex;
+    gap: 10px;
+  }
+
+  /* Near-me loader */
+  .near-me-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  /* Places cards */
+  .places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .place-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .place-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .place-addr { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+  .place-row  { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .open-pill  { font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 500; }
+  .open-pill.open   { background: rgba(58,170,110,0.15); color: var(--routine); }
+  .open-pill.closed { background: rgba(214,50,50,0.12); color: #e87070; }
+  .maps-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; margin-top: 10px; padding: 5px 10px;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 4px; color: var(--accent); text-decoration: none;
+    transition: border-color .15s;
+  }
+  .maps-btn:hover { border-color: var(--accent); }
+
+  /* Reset button */
+  .btn-reset {
+    margin-top: 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-name">OrthoAssist</span>
+    <span class="logo-tag">BETA</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="history.html" style="font-size:11px;color:var(--text3);text-decoration:none;border:1px solid var(--border);padding:4px 10px;border-radius:20px;letter-spacing:.08em;transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border)'">📋 History</a>
+    <div class="header-badge">
+      <span class="dot-live"></span>
+      <span>Knee Assessment v1.0</span>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- API Key Gate -->
+  <div id="key-gate">
+    <h2>Connect your Gemini key</h2>
+    <p>OrthoAssist uses the Gemini API to power clinical triage.<br/>Your key is stored only in memory for this session.</p>
+    <div class="key-row">
+      <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" />
+      <button onclick="saveKey()">Connect →</button>
+    </div>
+    <p id="key-error" style="color:#e87070;font-size:11px;margin-top:10px;display:none;"></p>
+  </div>
+
+  <!-- Assessment Form (hidden until key set) -->
+  <div id="assess-section" style="display:none;">
+    <div class="assess-grid">
+
+      <!-- Anatomy column -->
+      <div class="anatomy-panel">
+        <span class="anatomy-label">Select Affected Knee</span>
+        <div class="anatomy-wrap">
+          <svg viewBox="0 0 200 520" xmlns="http://www.w3.org/2000/svg" fill="none">
+            <!-- Head -->
+            <ellipse cx="100" cy="32" rx="22" ry="26" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Neck -->
+            <rect x="91" y="56" width="18" height="18" rx="5" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Shoulders + torso -->
+            <path d="M55 74 Q70 68 100 68 Q130 68 145 74 L148 140 Q140 148 100 148 Q60 148 52 140 Z" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Arms -->
+            <path d="M55 78 Q42 100 38 155 Q37 165 42 168" stroke="#353d50" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <path d="M145 78 Q158 100 162 155 Q163 165 158 168" stroke="#353d50" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <!-- Hands -->
+            <ellipse cx="42" cy="174" rx="7" ry="10" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <ellipse cx="158" cy="174" rx="7" ry="10" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Pelvis / hips -->
+            <path d="M52 140 Q50 180 60 195 Q80 205 100 205 Q120 205 140 195 Q150 180 148 140" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Left upper leg -->
+            <path d="M62 198 Q56 248 55 290" stroke="#353d50" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <!-- Right upper leg -->
+            <path d="M138 198 Q144 248 145 290" stroke="#353d50" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <!-- Left lower leg -->
+            <path d="M55 315 Q54 360 56 400" stroke="#353d50" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <!-- Right lower leg -->
+            <path d="M145 315 Q146 360 144 400" stroke="#353d50" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <!-- Left foot -->
+            <path d="M56 400 Q50 410 40 415 Q35 418 38 420 Q50 420 70 416 Q62 410 56 400Z" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+            <!-- Right foot -->
+            <path d="M144 400 Q150 410 160 415 Q165 418 162 420 Q150 420 130 416 Q138 410 144 400Z" fill="#1e2330" stroke="#353d50" stroke-width="1.5"/>
+
+            <!-- LEFT KNEE hit zone (patient's left = viewer's right) -->
+            <g class="knee-zone" id="zone-right" onclick="selectKnee('right')" title="Right Knee">
+              <ellipse cx="145" cy="302" rx="22" ry="24" />
+              <text x="145" y="306" text-anchor="middle" font-size="8" fill="currentColor" style="fill:var(--text3);pointer-events:none;">RIGHT</text>
+            </g>
+
+            <!-- RIGHT KNEE hit zone -->
+            <g class="knee-zone" id="zone-left" onclick="selectKnee('left')" title="Left Knee">
+              <ellipse cx="55" cy="302" rx="22" ry="24" />
+              <text x="55" y="306" text-anchor="middle" font-size="8" fill="currentColor" style="fill:var(--text3);pointer-events:none;">LEFT</text>
+            </g>
+          </svg>
+        </div>
+        <span class="anatomy-hint" id="anatomy-hint">Click a knee to select it</span>
+      </div>
+
+      <!-- Form column -->
+      <div class="form-panel">
+
+        <div class="field-group">
+          <span class="field-label">Selected Knee</span>
+          <span class="field-value" id="selected-display">None selected</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="mechanism-select">Mechanism of Injury</label>
+          <select class="field-select" id="mechanism-select">
+            <option value="">— Select mechanism —</option>
+            <option>Sudden twist or pivot</option>
+            <option>Direct impact / collision</option>
+            <option>Fall or awkward landing</option>
+            <option>Overuse / repetitive strain</option>
+            <option>Hyperextension</option>
+            <option>Squat or lift under load</option>
+            <option>No clear mechanism (gradual onset)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="context-textarea">Injury Context</label>
+          <textarea class="field-textarea" id="context-textarea" placeholder="Describe your symptoms, when it happened, swelling, any sounds (pop/click), whether you can bear weight…"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Pain Level</label>
+          <div class="pain-row">
+            <input type="range" class="pain-slider" id="pain-slider" min="1" max="10" value="5" oninput="updatePain(this.value)" />
+            <span class="pain-val" id="pain-val">5</span>
+          </div>
+          <div class="pain-scale">
+            <span>1 Minimal</span>
+            <span>5 Moderate</span>
+            <span>10 Unbearable</span>
+          </div>
+        </div>
+
+        <div id="form-error" class="error-msg" style="display:none;"></div>
+
+        <button class="btn-assess" id="assess-btn" onclick="runAssessment()">
+          <span id="btn-label">Begin Assessment</span>
+          <div class="spinner" id="btn-spinner" style="display:none;"></div>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Results section -->
+    <div id="results" style="display:none;">
+      <hr class="section-divider" />
+
+      <!-- Urgency -->
+      <div id="urgency-banner" class="urgency-banner"></div>
+
+      <!-- Summary + Causes -->
+      <div class="results-grid">
+        <div class="card">
+          <div class="card-title">Clinical Summary</div>
+          <div class="card-body" id="result-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Possible Causes</div>
+          <div id="result-causes"></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="card" style="margin-top:16px;">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('red-flags', this)">Red Flags</button>
+          <button class="tab-btn" onclick="switchTab('immediate', this)">Immediate Care</button>
+          <button class="tab-btn" onclick="switchTab('next-steps', this)">Next Steps</button>
+          <button class="tab-btn" onclick="switchTab('products', this)">Products</button>
+          <button class="tab-btn" onclick="switchTab('near-me', this)">Near Me</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-red-flags"></div>
+        <div class="tab-pane" id="tab-immediate"></div>
+        <div class="tab-pane" id="tab-next-steps"></div>
+        <div class="tab-pane" id="tab-products">
+          <div id="products-content"><div class="near-me-state">Loading product recommendations…</div></div>
+        </div>
+        <div class="tab-pane" id="tab-near-me">
+          <div id="near-me-content"><div class="near-me-state">Loading nearby providers…</div></div>
+        </div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer" id="result-disclaimer"></div>
+
+      <button class="btn-reset" onclick="resetForm()">← New Assessment</button>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────────────
+let GEMINI_KEY = '';
+let selectedKnee = '';
+let currentAssessment = null;
+
+// ─── Key Gate ────────────────────────────────────────────────────────────────
+function saveKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  const err = document.getElementById('key-error');
+  if (!val.startsWith('AIza')) {
+    err.style.display = 'block';
+    err.textContent = 'That doesn\'t look like a valid Gemini API key (should start with AIza…)';
+    return;
+  }
+  GEMINI_KEY = val;
+  document.getElementById('key-gate').style.display = 'none';
+  document.getElementById('assess-section').style.display = 'block';
+}
+document.getElementById('api-key-input').addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
+
+// ─── Anatomy select ──────────────────────────────────────────────────────────
+function selectKnee(side) {
+  selectedKnee = side;
+  document.querySelectorAll('.knee-zone').forEach(z => z.classList.remove('selected'));
+  document.getElementById('zone-' + side).classList.add('selected');
+  const disp = document.getElementById('selected-display');
+  disp.textContent = side === 'left' ? 'Left Knee' : 'Right Knee';
+  disp.classList.add('selected');
+  document.getElementById('anatomy-hint').textContent = (side === 'left' ? 'Left' : 'Right') + ' knee selected ✓';
+}
+
+// ─── Pain slider ─────────────────────────────────────────────────────────────
+function updatePain(v) {
+  document.getElementById('pain-val').textContent = v;
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── System prompt ───────────────────────────────────────────────────────────
+const SYSTEM_PROMPT = `You are OrthoAssist, a clinical orthopaedic triage assistant specialising in knee injuries.
+Your role is to provide structured, evidence-based preliminary assessments.
+Rules:
+- Always respond in the exact JSON schema provided — no prose outside the schema.
+- Never diagnose. Frame findings as "possible" or "may indicate".
+- Always include a disclaimer.
+- Pain level context: 1–3 mild, 4–6 moderate, 7–9 severe, 10 emergency.
+- If pain ≥ 8 or red flags are critical, set urgency to "emergency".
+- Be concise: 2–4 points per array field.`;
+
+function buildPrompt(side, context, mechanism, painLevel) {
+  return `Patient reports ${side} knee pain.
+
+--- Input ---
+Injury context   : ${context}
+Mechanism        : ${mechanism}
+Pain level       : ${painLevel} / 10
+
+--- Required output ---
+Return ONLY a valid JSON object matching this schema exactly:
+
+{
+  "urgency": "routine" | "soon" | "urgent" | "emergency",
+  "summary": "One sentence clinical summary.",
+  "possibleCauses": [
+    { "label": "Condition name", "likelihood": "high" | "moderate" | "low", "note": "Brief rationale." }
+  ],
+  "redFlags": ["String describing a red flag symptom"],
+  "immediateCare": ["String — actionable immediate care instruction"],
+  "nextSteps": [
+    { "title": "Short action title", "description": "One sentence.", "type": "doctor" | "physio" | "imaging" | "rest" | "emergency" }
+  ],
+  "disclaimer": "This assessment is for informational purposes only and does not constitute medical advice. Please consult a qualified healthcare professional."
+}
+
+Do not include any text, markdown, or commentary outside the JSON object.`;
+}
+
+// ─── Gemini API call ─────────────────────────────────────────────────────────
+async function callGemini(prompt) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1200 }
+      })
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  if (!raw) throw new Error('No content returned from model.');
+  const clean = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  return JSON.parse(clean);
+}
+
+// Products prompt
+const PRODUCT_SYSTEM = `You are OrthoAssist's product guidance assistant. Given a knee assessment, recommend ONLY OTC products. Respond ONLY in the exact JSON schema. No prose outside the schema.`;
+
+function buildProductPrompt(assessment, side) {
+  return `A patient has a ${side} knee assessment:
+Urgency: ${assessment.urgency}
+Summary: ${assessment.summary}
+Causes: ${assessment.possibleCauses.map(c => c.label).join(', ')}
+Immediate care: ${assessment.immediateCare.join('; ')}
+
+Return ONLY valid JSON:
+{
+  "doctorFirstNote": "String or empty if routine/soon",
+  "categories": [
+    {
+      "id": "pain_relief" | "topical" | "support_device" | "thermal_therapy" | "mobility_aid",
+      "label": "Category label",
+      "icon": "💊" | "🧴" | "🦵" | "🧊" | "🦯",
+      "products": [
+        {
+          "name": "Generic product name",
+          "searchQuery": "3-5 word shopping query",
+          "whyRecommended": "One sentence.",
+          "howToUse": "Clear instructions.",
+          "cautions": "Key warnings.",
+          "estimatedCost": "low ($2–$10)" | "moderate ($10–$40)" | "higher ($40+)"
+        }
+      ]
+    }
+  ],
+  "disclaimer": "These suggestions are informational only. Consult a pharmacist or doctor before use."
+}
+Include 2–4 relevant categories, 1–3 products each. No markdown outside the JSON.`;
+}
+
+async function callGeminiProducts(prompt) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: PRODUCT_SYSTEM }] },
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1500 }
+      })
+    }
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  const clean = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  return JSON.parse(clean);
+}
+
+// ─── Urgency config ───────────────────────────────────────────────────────────
+const URGENCY_CONFIG = {
+  routine:   { icon: '🟢', color: 'var(--routine)', bg: 'rgba(58,170,110,0.1)',  borderColor: 'rgba(58,170,110,0.25)',  label: 'Routine', sub: 'Book a GP visit at your convenience' },
+  soon:      { icon: '🟡', color: 'var(--soon)',    bg: 'rgba(200,145,42,0.1)',  borderColor: 'rgba(200,145,42,0.25)',  label: 'See a Doctor Soon', sub: 'Aim to be seen within the next few days' },
+  urgent:    { icon: '🟠', color: 'var(--urgent)',  bg: 'rgba(212,98,42,0.1)',   borderColor: 'rgba(212,98,42,0.25)',   label: 'Urgent', sub: 'Seek care today if possible' },
+  emergency: { icon: '🔴', color: 'var(--emergency)', bg: 'rgba(214,50,50,0.1)', borderColor: 'rgba(214,50,50,0.3)', label: 'Emergency', sub: 'Seek immediate medical attention now' },
+};
+
+const STEP_ICONS = { doctor: '🏥', physio: '⚡', imaging: '🔬', rest: '❤️', emergency: '🚨' };
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+function renderUrgency(urgency) {
+  const u = URGENCY_CONFIG[urgency] || URGENCY_CONFIG.routine;
+  const el = document.getElementById('urgency-banner');
+  el.style.background = u.bg;
+  el.style.borderColor = u.borderColor;
+  el.style.color = u.color;
+  el.innerHTML = `
+    <span class="u-icon">${u.icon}</span>
+    <div>
+      <div class="u-label">${u.label}</div>
+      <div class="u-sub">${u.sub}</div>
+    </div>
+  `;
+}
+
+function renderCauses(causes) {
+  const el = document.getElementById('result-causes');
+  el.innerHTML = causes.map(c => `
+    <div class="cause-row">
+      <div>
+        <div class="cause-name">${c.label}</div>
+        <div class="cause-note">${c.note}</div>
+      </div>
+      <span class="likelihood-badge lh-${c.likelihood}">${c.likelihood}</span>
+    </div>
+  `).join('');
+}
+
+function renderList(items, containerId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = `<ul class="bullet-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+}
+
+function renderNextSteps(steps) {
+  const el = document.getElementById('tab-next-steps');
+  el.innerHTML = `<div class="steps-grid">${steps.map(s => `
+    <div class="step-card">
+      <span class="step-icon">${STEP_ICONS[s.type] || '📋'}</span>
+      <div>
+        <div class="step-title">${s.title}</div>
+        <div class="step-desc">${s.description}</div>
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderProducts(data) {
+  const el = document.getElementById('products-content');
+  let html = '';
+  if (data.doctorFirstNote) {
+    html += `<div class="doc-first">⚠️ ${data.doctorFirstNote}</div>`;
+  }
+  for (const cat of data.categories) {
+    html += `<div class="category-section">
+      <div class="cat-header"><span class="cat-icon">${cat.icon}</span><span class="cat-title">${cat.label}</span></div>
+      <div class="products-grid">`;
+    for (const p of cat.products) {
+      const cw = encodeURIComponent(p.searchQuery);
+      const pl = encodeURIComponent(p.searchQuery);
+      const amz = encodeURIComponent(p.searchQuery);
+      html += `
+        <div class="product-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div class="product-name">${p.name}</div>
+            <span class="cost-badge">${p.estimatedCost}</span>
+          </div>
+          <div class="product-why">${p.whyRecommended}</div>
+          <div class="product-detail"><span>How to use:</span>${p.howToUse}</div>
+          <div class="product-detail"><span>Cautions:</span>${p.cautions}</div>
+          <div class="product-links">
+            <a class="shop-link" href="https://www.chemistwarehouse.com.au/search?q=${cw}" target="_blank">Chemist Warehouse</a>
+            <a class="shop-link" href="https://www.priceline.com.au/search?q=${pl}" target="_blank">Priceline</a>
+            <a class="shop-link" href="https://www.amazon.com.au/s?k=${amz}" target="_blank">Amazon AU</a>
+          </div>
+        </div>`;
+    }
+    html += `</div></div>`;
+  }
+  html += `<p style="font-size:11px;color:var(--text3);margin-top:12px;">${data.disclaimer}</p>`;
+  el.innerHTML = html;
+}
+
+// ─── Geolocation + nearby providers ─────────────────────────────────────────
+async function loadNearMe(assessment) {
+  const el = document.getElementById('near-me-content');
+  el.innerHTML = `<div class="near-me-state"><div class="spinner" style="margin:0 auto 10px;width:20px;height:20px;"></div>Requesting location…</div>`;
+
+  let lat, lng;
+  try {
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000 }));
+    lat = pos.coords.latitude;
+    lng = pos.coords.longitude;
+  } catch {
+    el.innerHTML = `<div class="near-me-state">Location access denied.<br/>Enable location permissions and switch to this tab again.</div>`;
+    return;
+  }
+
+  el.innerHTML = `<div class="near-me-state"><div class="spinner" style="margin:0 auto 10px;width:20px;height:20px;"></div>Finding nearby providers…</div>`;
+
+  // Use Claude's places_search via the parent tool (graceful fallback if not available)
+  // Since we're in a standalone HTML file, we'll show a Google Maps search link
+  const urgency = assessment.urgency;
+  let searchQuery = 'general practitioner GP clinic near me';
+  if (urgency === 'emergency') searchQuery = 'emergency department hospital near me';
+  else if (urgency === 'urgent') searchQuery = 'orthopedic specialist near me';
+  else if (assessment.nextSteps?.some(s => s.type === 'physio')) searchQuery = 'physiotherapist near me';
+
+  const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(searchQuery)}/@${lat},${lng},14z`;
+
+  el.innerHTML = `
+    <div style="padding:16px 0;">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">
+        Based on your assessment (<strong>${urgency}</strong>), here's where to look:
+      </p>
+      <a href="${mapsUrl}" target="_blank" style="
+        display:inline-flex; align-items:center; gap:8px;
+        background:var(--accent); color:#fff; text-decoration:none;
+        padding:11px 20px; border-radius:8px; font-family:var(--font-head);
+        font-size:13px; font-weight:600; margin-bottom:20px;
+        transition:opacity .15s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+        📍 Open Google Maps near you
+      </a>
+      <div style="margin-top:16px;">
+        <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;">Quick search links</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <a href="https://www.google.com/maps/search/emergency+department/@${lat},${lng},13z" target="_blank" class="shop-link">Emergency Dept</a>
+          <a href="https://www.google.com/maps/search/orthopedic+surgeon/@${lat},${lng},13z" target="_blank" class="shop-link">Orthopaedic Surgeon</a>
+          <a href="https://www.google.com/maps/search/physiotherapist/@${lat},${lng},13z" target="_blank" class="shop-link">Physiotherapist</a>
+          <a href="https://www.google.com/maps/search/GP+clinic/@${lat},${lng},13z" target="_blank" class="shop-link">GP Clinic</a>
+          <a href="https://www.google.com/maps/search/medical+imaging+radiology/@${lat},${lng},13z" target="_blank" class="shop-link">Medical Imaging</a>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Main assessment runner ───────────────────────────────────────────────────
+async function runAssessment() {
+  const context   = document.getElementById('context-textarea').value.trim();
+  const mechanism = document.getElementById('mechanism-select').value;
+  const painLevel = document.getElementById('pain-slider').value;
+  const errEl     = document.getElementById('form-error');
+  errEl.style.display = 'none';
+
+  // Validation
+  const errs = [];
+  if (!selectedKnee) errs.push('Please click a knee on the diagram to select it.');
+  if (!mechanism)    errs.push('Please select the mechanism of injury.');
+  if (context.length < 10) errs.push('Please describe your injury (at least 10 characters).');
+  if (errs.length) { errEl.style.display = 'block'; errEl.textContent = errs.join(' '); return; }
+
+  // Loading state
+  const btn     = document.getElementById('assess-btn');
+  const lbl     = document.getElementById('btn-label');
+  const spinner = document.getElementById('btn-spinner');
+  btn.disabled = true;
+  lbl.textContent = 'Assessing…';
+  spinner.style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+
+  try {
+    const prompt = buildPrompt(selectedKnee, context, mechanism, parseInt(painLevel));
+    const result = await callGemini(prompt);
+    currentAssessment = result;
+
+    // Render core results
+    renderUrgency(result.urgency);
+    document.getElementById('result-summary').textContent = result.summary;
+    renderCauses(result.possibleCauses);
+    renderList(result.redFlags, 'tab-red-flags');
+    renderList(result.immediateCare, 'tab-immediate');
+    renderNextSteps(result.nextSteps);
+    document.getElementById('result-disclaimer').textContent = result.disclaimer;
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Async: products + near me
+    callGeminiProducts(buildProductPrompt(result, selectedKnee))
+      .then(renderProducts)
+      .catch(() => {
+        document.getElementById('products-content').innerHTML =
+          `<div class="near-me-state" style="color:var(--urgent);">Could not load product recommendations.</div>`;
+      });
+
+    loadNearMe(result);
+
+  } catch (e) {
+    errEl.style.display = 'block';
+    errEl.textContent = 'Assessment failed: ' + (e.message || 'Unknown error. Check your API key and try again.');
+  } finally {
+    btn.disabled = false;
+    lbl.textContent = 'Begin Assessment';
+    spinner.style.display = 'none';
+  }
+}
+
+// ─── Reset ────────────────────────────────────────────────────────────────────
+function resetForm() {
+  selectedKnee = '';
+  currentAssessment = null;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('context-textarea').value = '';
+  document.getElementById('mechanism-select').value = '';
+  document.getElementById('pain-slider').value = 5;
+  document.getElementById('pain-val').textContent = '5';
+  document.getElementById('selected-display').textContent = 'None selected';
+  document.getElementById('selected-display').classList.remove('selected');
+  document.getElementById('anatomy-hint').textContent = 'Click a knee to select it';
+  document.querySelectorAll('.knee-zone').forEach(z => z.classList.remove('selected'));
+  document.getElementById('form-error').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
